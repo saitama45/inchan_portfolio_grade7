@@ -5,7 +5,7 @@ import { useProfile } from '../hooks/useProfile';
 import { getInitials, getProfilePhotoUrl } from '../lib/profileData';
 
 export default function ProfilePage() {
-  const profile = useProfile();
+  const { profile, ready } = useProfile();
   const [photoFailed, setPhotoFailed] = useState(false);
   const photoUrl = photoFailed ? '' : getProfilePhotoUrl(profile.photoFileId, 400);
 
@@ -33,9 +33,19 @@ export default function ProfilePage() {
             )}
           </div>
           <div>
-            <p className="eyebrow">{profile.grade}</p>
-            <h2>{profile.name}</h2>
-            <p>{profile.introduction}</p>
+            {ready ? (
+              <>
+                <p className="eyebrow">{profile.grade}</p>
+                <h2>{profile.name}</h2>
+                <p>{profile.introduction}</p>
+              </>
+            ) : (
+              <div aria-hidden="true">
+                <span className="skeleton-text skeleton-name" />
+                <span className="skeleton-text skeleton-line" />
+                <span className="skeleton-text skeleton-line short" />
+              </div>
+            )}
           </div>
         </div>
         {profile.quickFacts.length > 0 && (

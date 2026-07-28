@@ -29,7 +29,7 @@ const values = [
 ];
 
 export default function HomePage() {
-  const profile = useProfile();
+  const { profile, ready } = useProfile();
   const { items } = useArtifacts();
   const featured = items.slice(0, 2);
   const [preview, setPreview] = useState(null);
@@ -43,12 +43,25 @@ export default function HomePage() {
       <section className="hero paper-grid">
         <div className="hero-inner">
           <div className="hero-copy">
-            <p className="eyebrow">Hello, I&apos;m {profile.shortName} 👋</p>
+            <p className="eyebrow">
+              {ready ? (
+                `Hello, I'm ${profile.shortName} 👋`
+              ) : (
+                <span className="skeleton-text skeleton-name" />
+              )}
+            </p>
             <h1>
               Learning out loud,
               <span>one bright idea at a time.</span>
             </h1>
-            <p>{profile.introduction}</p>
+            {ready ? (
+              <p>{profile.introduction}</p>
+            ) : (
+              <p aria-hidden="true">
+                <span className="skeleton-text skeleton-line" />
+                <span className="skeleton-text skeleton-line short" />
+              </p>
+            )}
             <div className="hero-actions">
               <Link className="button button-primary" to="/outputs">
                 Explore my work
@@ -88,7 +101,13 @@ export default function HomePage() {
                   </>
                 )}
               </div>
-              <p>{profile.tagline}</p>
+              {ready ? (
+                <p>{profile.tagline}</p>
+              ) : (
+                <p aria-hidden="true">
+                  <span className="skeleton-text skeleton-line" />
+                </p>
+              )}
             </div>
             <span className="scribble scribble-one">〰</span>
             <span className="scribble scribble-two">✧</span>

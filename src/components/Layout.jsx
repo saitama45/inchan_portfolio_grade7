@@ -11,13 +11,14 @@ const navItems = [
 
 export default function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const profile = useProfile();
+  const { profile, ready } = useProfile();
   const pathname = usePathname();
   const previousPathname = useRef(pathname);
 
   useEffect(() => {
+    if (!ready) return;
     document.title = `${profile.name}'s Learning Journal`;
-  }, [profile.name]);
+  }, [ready, profile.name]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -38,12 +39,18 @@ export default function Layout({ children }) {
       </a>
       <header className="site-header">
         <div className="header-inner">
-          <Link className="brand" to="/" aria-label={`${profile.name}'s Learning Journal home`}>
+          <Link
+            className="brand"
+            to="/"
+            aria-label={ready ? `${profile.name}'s Learning Journal home` : 'Learning Journal home'}
+          >
             <span className="brand-mark">
               <Icon name="book" size={22} />
             </span>
             <span>
-              <strong>{profile.shortName}&apos;s</strong>
+              <strong>
+                {ready ? `${profile.shortName}'s` : <span className="skeleton-text skeleton-name" />}
+              </strong>
               <small>learning journal</small>
             </span>
           </Link>
@@ -87,7 +94,9 @@ export default function Layout({ children }) {
             <Icon name="spark" size={18} />
           </span>
           <p>
-            <strong>{profile.name}&apos;s Learning Journal</strong>
+            <strong>
+              {ready ? `${profile.name}'s Learning Journal` : 'Learning Journal'}
+            </strong>
             <span>A growing collection of ideas, effort, and achievement.</span>
           </p>
         </div>
