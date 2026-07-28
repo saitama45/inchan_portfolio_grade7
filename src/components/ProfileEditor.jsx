@@ -298,7 +298,7 @@ export default function ProfileEditor({ token, onMessage }) {
         <div className="photo-field">
           <div className={currentPhotoUrl ? 'photo-preview' : 'photo-preview empty'}>
             {currentPhotoUrl ? (
-              <img alt="Current portrait" src={currentPhotoUrl} />
+              <img alt="Current portrait" referrerPolicy="no-referrer" src={currentPhotoUrl} />
             ) : (
               <Icon name="image" size={28} />
             )}

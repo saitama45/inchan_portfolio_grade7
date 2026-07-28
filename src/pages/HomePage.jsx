@@ -33,7 +33,10 @@ export default function HomePage() {
   const { items } = useArtifacts();
   const featured = items.slice(0, 2);
   const [preview, setPreview] = useState(null);
-  const photoUrl = getProfilePhotoUrl(profile.photoFileId);
+  // Drive can take a while to generate a thumbnail for a freshly uploaded image.
+  // Fall back to the drawn portrait rather than showing a broken image.
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const photoUrl = photoFailed ? '' : getProfilePhotoUrl(profile.photoFileId);
 
   return (
     <>
@@ -62,7 +65,13 @@ export default function HomePage() {
               <span className="portrait-tape" />
               <div className={photoUrl ? 'portrait-scene has-photo' : 'portrait-scene'}>
                 {photoUrl ? (
-                  <img alt={profile.name} className="portrait-photo" src={photoUrl} />
+                  <img
+                    alt={profile.name}
+                    className="portrait-photo"
+                    onError={() => setPhotoFailed(true)}
+                    referrerPolicy="no-referrer"
+                    src={photoUrl}
+                  />
                 ) : (
                   <>
                     <span className="portrait-sun">✦</span>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Icon from '../components/Icon';
 import PageIntro from '../components/PageIntro';
 import { useProfile } from '../hooks/useProfile';
@@ -5,7 +6,8 @@ import { getInitials, getProfilePhotoUrl } from '../lib/profileData';
 
 export default function ProfilePage() {
   const profile = useProfile();
-  const photoUrl = getProfilePhotoUrl(profile.photoFileId, 400);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const photoUrl = photoFailed ? '' : getProfilePhotoUrl(profile.photoFileId, 400);
 
   return (
     <>
@@ -20,7 +22,12 @@ export default function ProfilePage() {
           <span className="tape tape-center" />
           <div className={photoUrl ? 'mini-avatar has-photo' : 'mini-avatar'}>
             {photoUrl ? (
-              <img alt={profile.name} src={photoUrl} />
+              <img
+                alt={profile.name}
+                onError={() => setPhotoFailed(true)}
+                referrerPolicy="no-referrer"
+                src={photoUrl}
+              />
             ) : (
               <span>{getInitials(profile.name)}</span>
             )}
