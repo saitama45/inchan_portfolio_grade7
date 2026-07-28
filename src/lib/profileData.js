@@ -10,7 +10,15 @@ export const PROFILE_TEXT_KEYS = [
   'tagline',
   'introduction',
   'mantra',
+  // Drive id of the portrait photo, plus the id of the public permission granted to it.
+  // Only photoFileId is exposed by the public feed.
+  'photoFileId',
+  'photoPermissionId',
 ];
+
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const PHOTO_ACCEPT = '.jpg,.jpeg,.png,.webp';
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const PROFILE_LIST_KEYS = ['quickFacts', 'sections'];
 export const PROFILE_KEYS = [...PROFILE_TEXT_KEYS, ...PROFILE_LIST_KEYS, 'updatedAt'];
 
@@ -51,6 +59,8 @@ export const PROFILE_LIMITS = {
   sectionEyebrow: 60,
   sectionTitle: 40,
   sectionText: 650,
+  photoFileId: 120,
+  photoPermissionId: 120,
 };
 
 export const MAX_QUICK_FACTS = 6;
@@ -81,6 +91,23 @@ export function getInitials(name) {
   if (parts.length === 0) return '★';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+/**
+ * Drive's thumbnail host serves hotlinkable images for files that carry an
+ * "anyone with the link" permission, which is what the manager grants on upload.
+ */
+export function getProfilePhotoUrl(fileId, width = 1000) {
+  return fileId
+    ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${width}`
+    : '';
+}
+
+export function describePhotoProblem(file) {
+  if (!file) return '';
+  if (!PHOTO_TYPES.includes(file.type)) return 'Choose a JPG, PNG, or WebP image.';
+  if (file.size > MAX_PHOTO_BYTES) return 'Choose a photo smaller than 5 MB.';
+  return '';
 }
 
 export function createEmptyFact() {
@@ -155,6 +182,8 @@ export function normalizeProfile(input, fallback = defaultProfile) {
     tagline: pickText('tagline'),
     introduction: pickText('introduction'),
     mantra: pickText('mantra'),
+    photoFileId: pickText('photoFileId'),
+    photoPermissionId: pickText('photoPermissionId'),
     quickFacts: normalizeFacts(
       Array.isArray(source.quickFacts) ? source.quickFacts : base.quickFacts,
     ),

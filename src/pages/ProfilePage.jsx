@@ -1,10 +1,11 @@
 import Icon from '../components/Icon';
 import PageIntro from '../components/PageIntro';
 import { useProfile } from '../hooks/useProfile';
-import { getInitials } from '../lib/profileData';
+import { getInitials, getProfilePhotoUrl } from '../lib/profileData';
 
 export default function ProfilePage() {
   const profile = useProfile();
+  const photoUrl = getProfilePhotoUrl(profile.photoFileId, 400);
 
   return (
     <>
@@ -17,8 +18,12 @@ export default function ProfilePage() {
       <section className="section profile-overview">
         <div className="profile-note">
           <span className="tape tape-center" />
-          <div className="mini-avatar">
-            <span>{getInitials(profile.name)}</span>
+          <div className={photoUrl ? 'mini-avatar has-photo' : 'mini-avatar'}>
+            {photoUrl ? (
+              <img alt={profile.name} src={photoUrl} />
+            ) : (
+              <span>{getInitials(profile.name)}</span>
+            )}
           </div>
           <div>
             <p className="eyebrow">{profile.grade}</p>

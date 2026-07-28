@@ -7,8 +7,10 @@ const PROFILE_TEXT_KEYS = [
   'tagline',
   'introduction',
   'mantra',
+  'photoFileId',
   'updatedAt',
 ];
+// photoPermissionId is stored in the Sheet but deliberately kept out of the public feed.
 const PROFILE_LIST_KEYS = ['quickFacts', 'sections'];
 const PUBLIC_FIELDS = [
   'id',

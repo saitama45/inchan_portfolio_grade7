@@ -4,6 +4,7 @@ import ArtifactCard from '../components/ArtifactCard';
 import PreviewModal from '../components/PreviewModal';
 import { useProfile } from '../hooks/useProfile';
 import { useArtifacts } from '../hooks/useArtifacts';
+import { getProfilePhotoUrl } from '../lib/profileData';
 import { Link } from '../router';
 
 const values = [
@@ -32,6 +33,7 @@ export default function HomePage() {
   const { items } = useArtifacts();
   const featured = items.slice(0, 2);
   const [preview, setPreview] = useState(null);
+  const photoUrl = getProfilePhotoUrl(profile.photoFileId);
 
   return (
     <>
@@ -58,18 +60,24 @@ export default function HomePage() {
           <div className="hero-portrait" aria-label="Illustrated student journal cover">
             <div className="portrait-card">
               <span className="portrait-tape" />
-              <div className="portrait-scene">
-                <span className="portrait-sun">✦</span>
-                <div className="portrait-avatar" aria-hidden="true">
-                  <span className="avatar-hair" />
-                  <span className="avatar-face">
-                    <i />
-                    <i />
-                    <b />
-                  </span>
-                  <span className="avatar-body" />
-                </div>
-                <span className="portrait-doodle">idea!</span>
+              <div className={photoUrl ? 'portrait-scene has-photo' : 'portrait-scene'}>
+                {photoUrl ? (
+                  <img alt={profile.name} className="portrait-photo" src={photoUrl} />
+                ) : (
+                  <>
+                    <span className="portrait-sun">✦</span>
+                    <div className="portrait-avatar" aria-hidden="true">
+                      <span className="avatar-hair" />
+                      <span className="avatar-face">
+                        <i />
+                        <i />
+                        <b />
+                      </span>
+                      <span className="avatar-body" />
+                    </div>
+                    <span className="portrait-doodle">idea!</span>
+                  </>
+                )}
               </div>
               <p>{profile.tagline}</p>
             </div>

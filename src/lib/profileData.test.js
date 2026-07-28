@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { defaultProfile } from '../data/profile';
 import {
+  MAX_PHOTO_BYTES,
+  describePhotoProblem,
   getInitials,
+  getProfilePhotoUrl,
   normalizeProfile,
   profileToRows,
   rowsToProfile,
@@ -75,6 +78,36 @@ describe('sheet round trip', () => {
     expect(raw.name).toBe('Shaun');
     expect(raw.sections).toBeUndefined();
     expect(normalizeProfile(raw).sections).toHaveLength(defaultProfile.sections.length);
+  });
+});
+
+describe('portrait photo', () => {
+  it('builds a hotlinkable Drive thumbnail url', () => {
+    expect(getProfilePhotoUrl('abc123', 400)).toBe(
+      'https://drive.google.com/thumbnail?id=abc123&sz=w400',
+    );
+  });
+
+  it('returns an empty string when no photo is set', () => {
+    expect(getProfilePhotoUrl('')).toBe('');
+    expect(getProfilePhotoUrl(undefined)).toBe('');
+  });
+
+  it('survives the sheet round trip', () => {
+    const original = normalizeProfile({
+      name: 'Shaun Kester Magbanua',
+      photoFileId: 'file-123',
+      photoPermissionId: 'perm-456',
+    });
+    const restored = normalizeProfile(rowsToProfile(profileToRows(original)));
+    expect(restored.photoFileId).toBe('file-123');
+    expect(restored.photoPermissionId).toBe('perm-456');
+  });
+
+  it('rejects the wrong file type and oversized images', () => {
+    expect(describePhotoProblem({ type: 'application/pdf', size: 10 })).toMatch(/JPG, PNG, or WebP/);
+    expect(describePhotoProblem({ type: 'image/png', size: MAX_PHOTO_BYTES + 1 })).toMatch(/5 MB/);
+    expect(describePhotoProblem({ type: 'image/png', size: 1000 })).toBe('');
   });
 });
 

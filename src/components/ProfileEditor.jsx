@@ -1,15 +1,25 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
 import { defaultProfile } from '../data/profile';
-import { readProfile, saveProfile } from '../lib/googleApi';
+import {
+  createPublicPermission,
+  readProfile,
+  removePublicPermission,
+  saveProfile,
+  trashDriveFile,
+  uploadFileToDrive,
+} from '../lib/googleApi';
 import {
   MAX_QUICK_FACTS,
   MAX_SECTIONS,
+  PHOTO_ACCEPT,
   PROFILE_LIMITS,
   SECTION_COLORS,
   SECTION_ICONS,
   createEmptyFact,
   createEmptySection,
+  describePhotoProblem,
+  getProfilePhotoUrl,
   normalizeProfile,
 } from '../lib/profileData';
 
@@ -18,6 +28,20 @@ export default function ProfileEditor({ token, onMessage }) {
   const [saved, setSaved] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [dropPhoto, setDropPhoto] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (!photoFile) {
+      setPhotoPreview('');
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(photoFile);
+    setPhotoPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [photoFile]);
 
   useEffect(() => {
     let active = true;
@@ -45,7 +69,34 @@ export default function ProfileEditor({ token, onMessage }) {
     // onMessage is recreated on every parent render; the token identifies the session.
   }, [token]);
 
-  const dirty = Boolean(draft && saved) && JSON.stringify(draft) !== JSON.stringify(saved);
+  const photoDirty = Boolean(photoFile) || dropPhoto;
+  const dirty =
+    photoDirty ||
+    (Boolean(draft && saved) && JSON.stringify(draft) !== JSON.stringify(saved));
+
+  const currentPhotoUrl =
+    photoPreview ||
+    (dropPhoto ? '' : getProfilePhotoUrl(draft?.photoFileId, 400));
+
+  const choosePhoto = (event) => {
+    const file = event.target.files?.[0] || null;
+    event.target.value = '';
+    if (!file) return;
+
+    const problem = describePhotoProblem(file);
+    if (problem) {
+      onMessage('error', problem);
+      return;
+    }
+
+    setPhotoFile(file);
+    setDropPhoto(false);
+  };
+
+  const clearPhoto = () => {
+    setPhotoFile(null);
+    setDropPhoto(Boolean(saved?.photoFileId));
+  };
 
   const setField = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
 
@@ -79,6 +130,8 @@ export default function ProfileEditor({ token, onMessage }) {
 
   const restore = () => {
     setDraft(saved);
+    setPhotoFile(null);
+    setDropPhoto(false);
     onMessage('success', 'Unsaved profile changes were discarded.');
   };
 
@@ -92,16 +145,52 @@ export default function ProfileEditor({ token, onMessage }) {
     }
 
     setSaving(true);
+    let uploaded = null;
     try {
-      const record = { ...cleaned, updatedAt: new Date().toISOString() };
+      let { photoFileId, photoPermissionId } = cleaned;
+
+      if (dropPhoto) {
+        photoFileId = '';
+        photoPermissionId = '';
+      }
+
+      if (photoFile) {
+        uploaded = await uploadFileToDrive(token, photoFile, setProgress);
+        const permission = await createPublicPermission(token, uploaded.id);
+        photoFileId = uploaded.id;
+        photoPermissionId = permission.id;
+      }
+
+      const record = {
+        ...cleaned,
+        photoFileId,
+        photoPermissionId,
+        updatedAt: new Date().toISOString(),
+      };
       await saveProfile(token, record);
+
+      // Only discard the old photo once the new row is safely written.
+      const previousId = saved?.photoFileId;
+      if (previousId && previousId !== photoFileId) {
+        if (saved.photoPermissionId) {
+          await removePublicPermission(token, previousId, saved.photoPermissionId).catch(() => {});
+        }
+        await trashDriveFile(token, previousId).catch(() => {});
+      }
+
       setDraft(record);
       setSaved(record);
+      setPhotoFile(null);
+      setDropPhoto(false);
       onMessage('success', 'Profile details saved. Reload the public site to see them.');
     } catch (error) {
+      if (uploaded?.id) {
+        await trashDriveFile(token, uploaded.id).catch(() => {});
+      }
       onMessage('error', error.message);
     } finally {
       setSaving(false);
+      setProgress(0);
     }
   };
 
@@ -197,6 +286,47 @@ export default function ProfileEditor({ token, onMessage }) {
             />
           </label>
         </div>
+      </fieldset>
+
+      <fieldset className="editor-block">
+        <legend>Portrait photo</legend>
+        <p className="editor-hint">
+          Shown in the home page journal cover and beside your name on the Profile page. Leave it
+          empty to keep the drawn illustration. JPG, PNG, or WebP up to 5 MB.
+        </p>
+
+        <div className="photo-field">
+          <div className={currentPhotoUrl ? 'photo-preview' : 'photo-preview empty'}>
+            {currentPhotoUrl ? (
+              <img alt="Current portrait" src={currentPhotoUrl} />
+            ) : (
+              <Icon name="image" size={28} />
+            )}
+          </div>
+
+          <div className="photo-actions">
+            <label className="button button-paper">
+              <input accept={PHOTO_ACCEPT} hidden onChange={choosePhoto} type="file" />
+              {currentPhotoUrl ? 'Choose a different photo' : 'Choose a photo'}
+            </label>
+            {currentPhotoUrl && (
+              <button className="quiet-action" onClick={clearPhoto} type="button">
+                Remove photo
+              </button>
+            )}
+            {photoFile && <small>{photoFile.name} — saves when you save the profile.</small>}
+            {dropPhoto && <small>The photo will be removed when you save.</small>}
+          </div>
+        </div>
+
+        {progress > 0 && (
+          <div className="progress-wrap">
+            <div className="progress-track">
+              <span style={{ width: `${progress}%` }} />
+            </div>
+            <span>{progress}% uploaded</span>
+          </div>
+        )}
       </fieldset>
 
       <fieldset className="editor-block">
@@ -371,7 +501,11 @@ export default function ProfileEditor({ token, onMessage }) {
             Discard changes
           </button>
         )}
-        <button className="button button-primary" disabled={saving || !dirty} type="submit">
+        <button
+          className={`button button-primary${!saving && !dirty ? ' button-idle' : ''}`}
+          disabled={saving || !dirty}
+          type="submit"
+        >
           {saving ? 'Saving…' : dirty ? 'Save profile details' : 'Saved'}
         </button>
       </div>

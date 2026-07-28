@@ -121,13 +121,29 @@ sign-in inside the frame.
 
 ## 7. Edit the profile details
 
-The name, tagline, introduction, quick facts, and Profile page cards are edited from the site
-itself — no code change or redeploy is needed.
+The name, tagline, introduction, portrait photo, quick facts, and Profile page cards are edited
+from the site itself — no code change or redeploy is needed.
 
 1. Open `/manage` and sign in.
 2. Choose the **Profile details** tab.
 3. Edit the fields, then choose **Save profile details**.
 4. Reload the public site. The header, home page, and Profile page all update.
+
+### Portrait photo
+
+The photo is optional. Without one, the home page keeps its drawn illustration and the Profile
+page shows the student's initials.
+
+Uploading works like a portfolio artifact: the image goes into the private Drive folder and is
+then granted a single "anyone with the link" permission so the public page can display it. Nothing
+else in the folder becomes visible. Replacing or removing the photo revokes that permission and
+moves the old file to the Drive trash, but only after the new details are safely saved.
+
+Accepted formats are JPG, PNG, and WebP up to 5 MB. A roughly portrait-shaped image looks best,
+since the home page frame is taller than it is wide.
+
+The Sheet stores `photoFileId` and `photoPermissionId`. Only `photoFileId` is published in the
+feed — the permission id stays private.
 
 The values are stored as `key` / `value` rows in the `Profile` tab of the metadata Sheet.
 `quickFacts` and `sections` are stored as JSON in a single cell each, so prefer editing them in
