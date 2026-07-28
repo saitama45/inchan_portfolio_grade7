@@ -8,8 +8,8 @@ Complete these steps using the same personal Gmail account that will manage the 
 2. Keep the folder **Restricted**. Copy its ID from the URL.
 3. Create a blank Google Sheet named `Grade 7 Portfolio Metadata`.
 4. Copy the spreadsheet ID from its URL.
-5. Do not manually create the `Artifacts` tab unless desired. The manager creates the tab and its
-   exact header row after the first successful sign-in.
+5. Do not manually create the `Artifacts` or `Profile` tabs unless desired. The manager creates
+   both tabs and their exact header rows after the first successful sign-in.
 
 https://drive.google.com/drive/u/1/folders/1nTda42eQ8n_kwXwsY3jHL55HMVMMbbW-
 
@@ -40,8 +40,18 @@ https://script.google.com/macros/s/AKfycbx-em934aq-VqvixMbs3TcLKcoEflk3Uk9NW8bdW
 Test the URL by appending `?prefix=testCallback`. A fresh Sheet should return:
 
 ```text
-testCallback({"items":[],"generatedAt":"..."});
+testCallback({"items":[],"profile":null,"generatedAt":"..."});
 ```
+
+### Updating an already-deployed feed
+
+Apps Script serves the code from a saved *version*, not from the editor, so pasting a new `Code.gs`
+is not enough. After replacing the file, choose **Deploy → Manage deployments**, click the pencil
+icon on the existing deployment, set **Version** to **New version**, and click **Deploy**. This
+keeps the same `/exec` URL, so `VITE_PUBLIC_FEED_URL` does not change.
+
+Using **New deployment** instead generates a *different* `/exec` URL, which then has to be copied
+into every environment that stores it.
 
 If a personal Gmail deployment does not offer anonymous access, confirm that the Google account is
 not parent-managed and that Apps Script web apps are available for the account.
@@ -55,9 +65,9 @@ not parent-managed and that Apps Script web apps are available for the account.
    - Add the portfolio owner's Gmail address as a test user.
    - Add only the scopes requested by the app: profile/email, Google Drive, and Google Sheets.
 4. Create an OAuth client of type **Web application**.
-5. Add these authorized JavaScript origins:
+5. Add these authorized JavaScript origins, with no trailing slash and no path:
    - `http://localhost:5173`
-   - The final Render origin, such as `https://grade-7-living-portfolio.onrender.com`
+   - `https://grade-7-living-portfolio.onrender.com`
 6. Copy the client ID. A browser OAuth client ID is a public identifier, not a client secret.
 
 Client ID: 797614507499-p629oqhgahjvesv6tqrnau9pjh932h1h.apps.googleusercontent.com
@@ -108,6 +118,24 @@ The Render configuration intentionally omits `X-Frame-Options` and restrictive
 The public header's **Manage** link opens `/manage` in a new tab. If that route is ever placed in an
 iframe, it deliberately shows an **Open portfolio manager** button instead of attempting Google
 sign-in inside the frame.
+
+## 7. Edit the profile details
+
+The name, tagline, introduction, quick facts, and Profile page cards are edited from the site
+itself — no code change or redeploy is needed.
+
+1. Open `/manage` and sign in.
+2. Choose the **Profile details** tab.
+3. Edit the fields, then choose **Save profile details**.
+4. Reload the public site. The header, home page, and Profile page all update.
+
+The values are stored as `key` / `value` rows in the `Profile` tab of the metadata Sheet.
+`quickFacts` and `sections` are stored as JSON in a single cell each, so prefer editing them in
+`/manage` rather than by hand. A malformed cell is ignored rather than breaking the feed, and the
+site falls back to `src/data/profile.js` whenever the tab is empty or unreachable.
+
+Profile card icons and colors are restricted to the values the site can actually render, so the
+dropdowns in the manager are the authoritative list.
 
 ## Publishing behavior
 

@@ -1,8 +1,11 @@
 import Icon from '../components/Icon';
 import PageIntro from '../components/PageIntro';
-import { profile } from '../data/profile';
+import { useProfile } from '../hooks/useProfile';
+import { getInitials } from '../lib/profileData';
 
 export default function ProfilePage() {
+  const profile = useProfile();
+
   return (
     <>
       <PageIntro
@@ -15,7 +18,7 @@ export default function ProfilePage() {
         <div className="profile-note">
           <span className="tape tape-center" />
           <div className="mini-avatar">
-            <span>AR</span>
+            <span>{getInitials(profile.name)}</span>
           </div>
           <div>
             <p className="eyebrow">{profile.grade}</p>
@@ -23,14 +26,16 @@ export default function ProfilePage() {
             <p>{profile.introduction}</p>
           </div>
         </div>
-        <dl className="quick-facts">
-          {profile.quickFacts.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
+        {profile.quickFacts.length > 0 && (
+          <dl className="quick-facts">
+            {profile.quickFacts.map((fact, index) => (
+              <div key={`${fact.label}-${index}`}>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </section>
 
       <section className="section profile-sections">

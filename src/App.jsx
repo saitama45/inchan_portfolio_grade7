@@ -1,4 +1,5 @@
 import Layout from './components/Layout';
+import { SiteDataProvider } from './context/SiteData';
 import HomePage from './pages/HomePage';
 import ManagePage from './pages/ManagePage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -24,5 +25,9 @@ export default function App() {
     page = <NotFoundPage />;
   }
 
-  return <Layout>{page}</Layout>;
+  return (
+    <SiteDataProvider>
+      <Layout>{page}</Layout>
+    </SiteDataProvider>
+  );
 }

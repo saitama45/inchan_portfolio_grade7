@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Icon from '../components/Icon';
 import ArtifactCard from '../components/ArtifactCard';
 import PreviewModal from '../components/PreviewModal';
-import { profile } from '../data/profile';
+import { useProfile } from '../hooks/useProfile';
 import { useArtifacts } from '../hooks/useArtifacts';
 import { Link } from '../router';
 
@@ -28,6 +28,7 @@ const values = [
 ];
 
 export default function HomePage() {
+  const profile = useProfile();
   const { items } = useArtifacts();
   const featured = items.slice(0, 2);
   const [preview, setPreview] = useState(null);
@@ -126,11 +127,13 @@ export default function HomePage() {
         )}
       </section>
 
-      <section className="quote-banner">
-        <Icon name="quote" size={36} />
-        <blockquote>{profile.mantra}</blockquote>
-        <span>— My life mantra</span>
-      </section>
+      {profile.mantra && (
+        <section className="quote-banner">
+          <Icon name="quote" size={36} />
+          <blockquote>{profile.mantra}</blockquote>
+          <span>— My life mantra</span>
+        </section>
+      )}
       {preview && <PreviewModal artifact={preview} onClose={() => setPreview(null)} />}
     </>
   );

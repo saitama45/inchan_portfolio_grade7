@@ -2,8 +2,9 @@ import { sortArtifacts } from './artifacts';
 
 let callbackSequence = 0;
 
-export function loadPublishedArtifacts(url, timeoutMs = 12000) {
-  if (!url) return Promise.resolve([]);
+/** Resolves `{ items, profile }`. `profile` is null when the Sheet has no Profile tab. */
+export function loadPublicFeed(url, timeoutMs = 12000) {
+  if (!url) return Promise.resolve({ items: [], profile: null });
 
   return new Promise((resolve, reject) => {
     callbackSequence += 1;
@@ -30,7 +31,10 @@ export function loadPublishedArtifacts(url, timeoutMs = 12000) {
       window.clearTimeout(timer);
       cleanup();
       const items = Array.isArray(payload?.items) ? payload.items : [];
-      resolve(sortArtifacts(items.filter((item) => item?.status === 'published')));
+      resolve({
+        items: sortArtifacts(items.filter((item) => item?.status === 'published')),
+        profile: payload?.profile && typeof payload.profile === 'object' ? payload.profile : null,
+      });
     };
 
     script.onerror = () => {

@@ -1,4 +1,9 @@
-export const profile = {
+/**
+ * Fallback profile. The live site reads these details from the `Profile` tab of the
+ * metadata Sheet (edited in /manage) and only falls back here when that tab is empty
+ * or unreachable.
+ */
+export const defaultProfile = {
   name: 'Alex Rivera',
   shortName: 'Alex',
   grade: 'Grade 7',

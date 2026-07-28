@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
-import { profile } from '../data/profile';
+import { useProfile } from '../hooks/useProfile';
 import { Link, NavLink, usePathname } from '../router';
 
 const navItems = [
@@ -11,8 +11,13 @@ const navItems = [
 
 export default function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const profile = useProfile();
   const pathname = usePathname();
   const previousPathname = useRef(pathname);
+
+  useEffect(() => {
+    document.title = `${profile.name}'s Learning Journal`;
+  }, [profile.name]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -33,7 +38,7 @@ export default function Layout({ children }) {
       </a>
       <header className="site-header">
         <div className="header-inner">
-          <Link className="brand" to="/" aria-label="Alex's Learning Journal home">
+          <Link className="brand" to="/" aria-label={`${profile.name}'s Learning Journal home`}>
             <span className="brand-mark">
               <Icon name="book" size={22} />
             </span>

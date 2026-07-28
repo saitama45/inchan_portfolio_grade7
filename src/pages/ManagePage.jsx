@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon';
+import ProfileEditor from '../components/ProfileEditor';
 import { isGoogleConfigured } from '../config';
 import {
   ACCEPT_ATTRIBUTE,
@@ -11,7 +12,7 @@ import {
   appendArtifact,
   copyDriveFile,
   createPublicPermission,
-  ensureArtifactSheet,
+  ensureWorkbook,
   getGoogleUser,
   listManagedArtifacts,
   removePublicPermission,
@@ -54,6 +55,7 @@ export default function ManagePage() {
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
   const [statusFilter, setStatusFilter] = useState('active');
+  const [tab, setTab] = useState('portfolio');
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState(null);
@@ -80,7 +82,7 @@ export default function ManagePage() {
     setMessage(null);
     try {
       const accessToken = await requestGoogleAccess();
-      await ensureArtifactSheet(accessToken);
+      await ensureWorkbook(accessToken);
       const [profile, artifacts] = await Promise.all([
         getGoogleUser(accessToken),
         listManagedArtifacts(accessToken),
@@ -101,6 +103,13 @@ export default function ManagePage() {
     setUser(null);
     setItems([]);
     setMessage(null);
+    setTab('portfolio');
+  };
+
+  const openTab = (next) => {
+    setTab(next);
+    setMessage(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const resetForm = () => {
@@ -400,185 +409,212 @@ export default function ManagePage() {
           </div>
         )}
 
-        <section className="draft-form-card">
-          <div className="manager-section-heading">
-            <span>
-              <Icon name={editing ? 'file' : 'upload'} size={22} />
-            </span>
-            <div>
-              <p className="eyebrow">{editing ? 'Update your reflection' : 'Add to your collection'}</p>
-              <h1>{editing ? 'Edit draft details' : 'Create a private draft'}</h1>
-            </div>
-          </div>
+        <nav aria-label="Manager sections" className="manager-tabs">
+          <button
+            aria-current={tab === 'portfolio'}
+            className={tab === 'portfolio' ? 'active' : ''}
+            onClick={() => openTab('portfolio')}
+            type="button"
+          >
+            <Icon name="folder" size={17} />
+            Portfolio work
+          </button>
+          <button
+            aria-current={tab === 'profile'}
+            className={tab === 'profile' ? 'active' : ''}
+            onClick={() => openTab('profile')}
+            type="button"
+          >
+            <Icon name="profile" size={17} />
+            Profile details
+          </button>
+        </nav>
 
-          <form onSubmit={saveDraft}>
-            <div className="form-grid">
-              <label>
-                Title
-                <input
-                  maxLength="100"
-                  name="title"
-                  onChange={onFormChange}
-                  placeholder="e.g. My Ecosystem Report"
-                  required
-                  value={form.title}
-                />
-              </label>
-              <label>
-                Type of work
-                <select name="category" onChange={onFormChange} value={form.category}>
-                  <option value="written-work">Written Work</option>
-                  <option value="performance-task">Performance Task</option>
-                </select>
-              </label>
-              <label>
-                Date completed
-                <input name="date" onChange={onFormChange} required type="date" value={form.date} />
-              </label>
-              <label className="full-field">
-                Short description
-                <textarea
-                  maxLength="350"
-                  name="description"
-                  onChange={onFormChange}
-                  placeholder="What did you make or learn?"
-                  required
-                  rows="4"
-                  value={form.description}
-                />
-                <span className="field-counter">{form.description.length}/350</span>
-              </label>
-            </div>
+        {tab === 'profile' && <ProfileEditor onMessage={showMessage} token={token} />}
 
-            {!editing && (
-              <div className="file-choice">
-                <label className={form.file ? 'upload-box selected' : 'upload-box'}>
-                  <input accept={ACCEPT_ATTRIBUTE} name="file" onChange={onFormChange} type="file" />
-                  <Icon name="upload" size={24} />
-                  <span>
-                    <strong>{form.file ? form.file.name : 'Choose a file'}</strong>
-                    <small>JPG, PNG, PDF, Word, PowerPoint, or video</small>
-                  </span>
-                </label>
-                <span className="choice-or">or</span>
-                <label className="drive-link-field">
-                  Attach an existing Drive file
-                  <input
-                    name="driveLink"
-                    onChange={onFormChange}
-                    placeholder="Paste a Google Drive link"
-                    value={form.driveLink}
-                  />
-                  <small>A private copy will be added to the portfolio folder.</small>
-                </label>
-              </div>
-            )}
-
-            {progress > 0 && (
-              <div className="progress-wrap">
-                <div className="progress-track">
-                  <span style={{ width: `${progress}%` }} />
+        {tab === 'portfolio' && (
+          <>
+            <section className="draft-form-card">
+              <div className="manager-section-heading">
+                <span>
+                  <Icon name={editing ? 'file' : 'upload'} size={22} />
+                </span>
+                <div>
+                  <p className="eyebrow">{editing ? 'Update your reflection' : 'Add to your collection'}</p>
+                  <h1>{editing ? 'Edit draft details' : 'Create a private draft'}</h1>
                 </div>
-                <span>{progress}% uploaded</span>
               </div>
-            )}
 
-            <div className="form-actions">
-              {editing && (
-                <button className="button button-paper" onClick={resetForm} type="button">
-                  Cancel
-                </button>
-              )}
-              <button className="button button-primary" disabled={busy === 'save'} type="submit">
-                {busy === 'save' ? 'Saving…' : editing ? 'Save changes' : 'Save private draft'}
-              </button>
-            </div>
-          </form>
-        </section>
+              <form onSubmit={saveDraft}>
+                <div className="form-grid">
+                  <label>
+                    Title
+                    <input
+                      maxLength="100"
+                      name="title"
+                      onChange={onFormChange}
+                      placeholder="e.g. My Ecosystem Report"
+                      required
+                      value={form.title}
+                    />
+                  </label>
+                  <label>
+                    Type of work
+                    <select name="category" onChange={onFormChange} value={form.category}>
+                      <option value="written-work">Written Work</option>
+                      <option value="performance-task">Performance Task</option>
+                    </select>
+                  </label>
+                  <label>
+                    Date completed
+                    <input name="date" onChange={onFormChange} required type="date" value={form.date} />
+                  </label>
+                  <label className="full-field">
+                    Short description
+                    <textarea
+                      maxLength="350"
+                      name="description"
+                      onChange={onFormChange}
+                      placeholder="What did you make or learn?"
+                      required
+                      rows="4"
+                      value={form.description}
+                    />
+                    <span className="field-counter">{form.description.length}/350</span>
+                  </label>
+                </div>
 
-        <section className="manager-library">
-          <div className="library-heading">
-            <div>
-              <p className="eyebrow">Your collection</p>
-              <h2>Drafts and published work</h2>
-            </div>
-            <select
-              aria-label="Filter manager entries"
-              onChange={(event) => setStatusFilter(event.target.value)}
-              value={statusFilter}
-            >
-              <option value="active">Active work</option>
-              <option value="draft">Drafts only</option>
-              <option value="published">Published only</option>
-              <option value="archived">Archived</option>
-            </select>
-          </div>
-
-          {visibleItems.length === 0 ? (
-            <div className="empty-card compact">
-              <Icon name="folder" size={30} />
-              <h3>No entries in this view.</h3>
-            </div>
-          ) : (
-            <div className="manager-list">
-              {visibleItems.map((item) => (
-                <article className="manager-item" key={item.id}>
-                  <span className={`status-pill status-${item.status}`}>{statusLabel(item.status)}</span>
-                  <div className="manager-item-main">
-                    <span className="manager-file-icon">
-                      <Icon name="file" size={22} />
-                    </span>
-                    <div>
+                {!editing && (
+                  <div className="file-choice">
+                    <label className={form.file ? 'upload-box selected' : 'upload-box'}>
+                      <input accept={ACCEPT_ATTRIBUTE} name="file" onChange={onFormChange} type="file" />
+                      <Icon name="upload" size={24} />
                       <span>
-                        {categoryLabel(item.category)} · {formatArtifactDate(item.date)}
+                        <strong>{form.file ? form.file.name : 'Choose a file'}</strong>
+                        <small>JPG, PNG, PDF, Word, PowerPoint, or video</small>
                       </span>
-                      <h3>{item.title}</h3>
-                      <p>{item.description}</p>
-                      <small>{item.fileName}</small>
+                    </label>
+                    <span className="choice-or">or</span>
+                    <label className="drive-link-field">
+                      Attach an existing Drive file
+                      <input
+                        name="driveLink"
+                        onChange={onFormChange}
+                        placeholder="Paste a Google Drive link"
+                        value={form.driveLink}
+                      />
+                      <small>A private copy will be added to the portfolio folder.</small>
+                    </label>
+                  </div>
+                )}
+
+                {progress > 0 && (
+                  <div className="progress-wrap">
+                    <div className="progress-track">
+                      <span style={{ width: `${progress}%` }} />
                     </div>
+                    <span>{progress}% uploaded</span>
                   </div>
-                  <div className="manager-item-actions">
-                    {item.status === 'draft' && (
-                      <>
-                        <button className="button button-paper" onClick={() => beginEdit(item)} type="button">
-                          Edit
-                        </button>
-                        <button
-                          className="button button-primary"
-                          disabled={busy === item.id}
-                          onClick={() => publishItem(item)}
-                          type="button"
-                        >
-                          {busy === item.id ? 'Working…' : 'Publish'}
-                        </button>
-                      </>
-                    )}
-                    {item.status === 'published' && (
-                      <button
-                        className="button button-paper"
-                        disabled={busy === item.id}
-                        onClick={() => unpublishItem(item)}
-                        type="button"
-                      >
-                        {busy === item.id ? 'Working…' : 'Unpublish'}
-                      </button>
-                    )}
-                    {item.status !== 'archived' && (
-                      <button
-                        className="quiet-action"
-                        disabled={busy === item.id}
-                        onClick={() => archiveItem(item)}
-                        type="button"
-                      >
-                        Archive
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+                )}
+
+                <div className="form-actions">
+                  {editing && (
+                    <button className="button button-paper" onClick={resetForm} type="button">
+                      Cancel
+                    </button>
+                  )}
+                  <button className="button button-primary" disabled={busy === 'save'} type="submit">
+                    {busy === 'save' ? 'Saving…' : editing ? 'Save changes' : 'Save private draft'}
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section className="manager-library">
+              <div className="library-heading">
+                <div>
+                  <p className="eyebrow">Your collection</p>
+                  <h2>Drafts and published work</h2>
+                </div>
+                <select
+                  aria-label="Filter manager entries"
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                  value={statusFilter}
+                >
+                  <option value="active">Active work</option>
+                  <option value="draft">Drafts only</option>
+                  <option value="published">Published only</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
+
+              {visibleItems.length === 0 ? (
+                <div className="empty-card compact">
+                  <Icon name="folder" size={30} />
+                  <h3>No entries in this view.</h3>
+                </div>
+              ) : (
+                <div className="manager-list">
+                  {visibleItems.map((item) => (
+                    <article className="manager-item" key={item.id}>
+                      <span className={`status-pill status-${item.status}`}>{statusLabel(item.status)}</span>
+                      <div className="manager-item-main">
+                        <span className="manager-file-icon">
+                          <Icon name="file" size={22} />
+                        </span>
+                        <div>
+                          <span>
+                            {categoryLabel(item.category)} · {formatArtifactDate(item.date)}
+                          </span>
+                          <h3>{item.title}</h3>
+                          <p>{item.description}</p>
+                          <small>{item.fileName}</small>
+                        </div>
+                      </div>
+                      <div className="manager-item-actions">
+                        {item.status === 'draft' && (
+                          <>
+                            <button className="button button-paper" onClick={() => beginEdit(item)} type="button">
+                              Edit
+                            </button>
+                            <button
+                              className="button button-primary"
+                              disabled={busy === item.id}
+                              onClick={() => publishItem(item)}
+                              type="button"
+                            >
+                              {busy === item.id ? 'Working…' : 'Publish'}
+                            </button>
+                          </>
+                        )}
+                        {item.status === 'published' && (
+                          <button
+                            className="button button-paper"
+                            disabled={busy === item.id}
+                            onClick={() => unpublishItem(item)}
+                            type="button"
+                          >
+                            {busy === item.id ? 'Working…' : 'Unpublish'}
+                          </button>
+                        )}
+                        {item.status !== 'archived' && (
+                          <button
+                            className="quiet-action"
+                            disabled={busy === item.id}
+                            onClick={() => archiveItem(item)}
+                            type="button"
+                          >
+                            Archive
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </div>
     </main>
   );

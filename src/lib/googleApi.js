@@ -6,6 +6,13 @@ import {
   parseDriveFileId,
   rowToArtifact,
 } from './artifacts';
+import {
+  PROFILE_COLUMNS,
+  PROFILE_SHEET_NAME,
+  normalizeProfile,
+  profileToRows,
+  rowsToProfile,
+} from './profileData';
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 const SCOPES = [
@@ -102,44 +109,88 @@ function sheetsUrl(path) {
   return `https://sheets.googleapis.com/v4/spreadsheets/${config.spreadsheetId}${path}`;
 }
 
-export async function ensureArtifactSheet(token) {
+async function ensureHeaderRow(token, sheetName, range, columns) {
+  const header = await apiFetch(
+    sheetsUrl(`/values/${encodeURIComponent(`${sheetName}!${range}`)}`),
+    token,
+  );
+  const current = header.values?.[0] || [];
+  if (current.join('|') === columns.join('|')) return;
+
+  if (current.some(Boolean)) {
+    throw new Error(
+      `The ${sheetName} sheet has unexpected columns. Use the header row from SETUP.md.`,
+    );
+  }
+
+  await apiFetch(
+    sheetsUrl(`/values/${encodeURIComponent(`${sheetName}!${range}`)}?valueInputOption=RAW`),
+    token,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ values: [columns] }),
+    },
+  );
+}
+
+/** Creates the Artifacts and Profile tabs (and their headers) if they are missing. */
+export async function ensureWorkbook(token) {
   const spreadsheet = await apiFetch(
     sheetsUrl('?fields=sheets.properties(title,sheetId)'),
     token,
   );
-  const exists = spreadsheet.sheets?.some(
-    (sheet) => sheet.properties?.title === SHEET_NAME,
+  const titles = new Set(
+    (spreadsheet.sheets || []).map((sheet) => sheet.properties?.title).filter(Boolean),
   );
 
-  if (!exists) {
+  const requests = [SHEET_NAME, PROFILE_SHEET_NAME]
+    .filter((title) => !titles.has(title))
+    .map((title) => ({ addSheet: { properties: { title } } }));
+
+  if (requests.length > 0) {
     await apiFetch(sheetsUrl(':batchUpdate'), token, {
       method: 'POST',
-      body: JSON.stringify({
-        requests: [{ addSheet: { properties: { title: SHEET_NAME } } }],
-      }),
+      body: JSON.stringify({ requests }),
     });
   }
 
-  const header = await apiFetch(
-    sheetsUrl(`/values/${encodeURIComponent(`${SHEET_NAME}!A1:M1`)}`),
+  await ensureHeaderRow(token, SHEET_NAME, 'A1:M1', ARTIFACT_COLUMNS);
+  await ensureHeaderRow(token, PROFILE_SHEET_NAME, 'A1:B1', PROFILE_COLUMNS);
+}
+
+export async function readProfile(token) {
+  const result = await apiFetch(
+    sheetsUrl(`/values/${encodeURIComponent(`${PROFILE_SHEET_NAME}!A2:B`)}`),
     token,
   );
-  const current = header.values?.[0] || [];
-  if (current.join('|') !== ARTIFACT_COLUMNS.join('|')) {
-    if (current.some(Boolean)) {
-      throw new Error(
-        `The ${SHEET_NAME} sheet has unexpected columns. Use the header row from SETUP.md.`,
-      );
-    }
-    await apiFetch(
-      sheetsUrl(`/values/${encodeURIComponent(`${SHEET_NAME}!A1:M1`)}?valueInputOption=RAW`),
-      token,
-      {
-        method: 'PUT',
-        body: JSON.stringify({ values: [ARTIFACT_COLUMNS] }),
-      },
-    );
-  }
+  return normalizeProfile(rowsToProfile(result.values || []));
+}
+
+export async function saveProfile(token, profile) {
+  const rows = profileToRows(profile);
+  const lastRow = rows.length + 1;
+
+  await apiFetch(
+    sheetsUrl(
+      `/values/${encodeURIComponent(
+        `${PROFILE_SHEET_NAME}!A2:B${lastRow}`,
+      )}?valueInputOption=RAW`,
+    ),
+    token,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ values: rows }),
+    },
+  );
+
+  // Drop anything left over from a previous, longer layout of the tab.
+  await apiFetch(
+    sheetsUrl(
+      `/values/${encodeURIComponent(`${PROFILE_SHEET_NAME}!A${lastRow + 1}:B`)}:clear`,
+    ),
+    token,
+    { method: 'POST', body: JSON.stringify({}) },
+  ).catch(() => {});
 }
 
 export async function listManagedArtifacts(token) {
